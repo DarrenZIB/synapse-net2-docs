@@ -41,4 +41,5 @@ nav:
       - Segmentation: usage/segmentation.md
       - Supervised training: usage/supervised_training.md
       - Domain adaptation: usage/domain_adaptation.md
-      - Feature analysis: usage/feature_analysis.md
+  - Tools:
+      - Feature analysis: tools/feature_analysis.md

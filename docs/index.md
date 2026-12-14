@@ -17,4 +17,4 @@ An extension of [SynapseNet](https://github.com/computational-cell-analytics/syn
 1. [Install](installation.md) the package.
 2. [Segment](usage/segmentation.md) a tomogram with a pretrained or custom model.
 3. [Train](usage/supervised_training.md) or [adapt](usage/domain_adaptation.md) a model to your data.
-4. [Analyse](usage/feature_analysis.md) how well domain adaptation aligned the feature spaces.
+4. [Analyse](tools/feature_analysis.md) how well domain adaptation aligned the feature spaces.
