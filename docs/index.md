@@ -2,7 +2,7 @@
 
 ![Domain adaptation feature analysis](images/title.png)
 
-An extension of [SynapseNet](https://github.com/computational-cell-analytics/synapse-net) for segmenting synaptic structures in cryo-electron tomograms and adapting models to new datasets.
+An extension of [SynapseNet](https://github.com/computational-cell-analytics/synapse-net) for segmenting synaptic structures in cryo-electron tomograms, adapting models to new datasets, and analysing the results.
 
 ## Key features
 
@@ -10,6 +10,7 @@ An extension of [SynapseNet](https://github.com/computational-cell-analytics/syn
 - **Supervised training** from a pretrained model, with region-of-interest (ROI) support
 - **Domain adaptation** (mean teacher) starting from any custom checkpoint
 - **Feature analysis**: bottleneck and decoder feature extraction, MMD and silhouette scores
+- **Vesicle spatial analysis**: nearest-neighbour distances and Ripley's L, tested against random placement
 - **Reproducibility**: every run saves its command-line arguments to a YAML file
 
 ## Getting started
@@ -18,3 +19,4 @@ An extension of [SynapseNet](https://github.com/computational-cell-analytics/syn
 2. [Segment](usage/segmentation.md) a tomogram with a pretrained or custom model.
 3. [Train](usage/supervised_training.md) or [adapt](usage/domain_adaptation.md) a model to your data.
 4. [Analyse](tools/feature_analysis.md) how well domain adaptation aligned the feature spaces.
+5. [Measure](tools/vesicle_spatial_analysis.md) whether vesicles are clustered, random or evenly spaced.

@@ -43,3 +43,4 @@ nav:
       - Domain adaptation: usage/domain_adaptation.md
   - Tools:
       - Feature analysis: tools/feature_analysis.md
+      - Vesicle spatial analysis: tools/vesicle_spatial_analysis.md
