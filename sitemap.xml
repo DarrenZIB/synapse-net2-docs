@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url>
+         <loc>https://darrenzib.github.io/synapse-net2-docs/</loc>
+         <lastmod>2026-12-14</lastmod>
+    </url>
+    <url>
+         <loc>https://darrenzib.github.io/synapse-net2-docs/installation/</loc>
+         <lastmod>2026-12-14</lastmod>
+    </url>
+    <url>
+         <loc>https://darrenzib.github.io/synapse-net2-docs/tools/feature_analysis/</loc>
+         <lastmod>2026-12-14</lastmod>
+    </url>
+    <url>
+         <loc>https://darrenzib.github.io/synapse-net2-docs/tools/vesicle_spatial_analysis/</loc>
+         <lastmod>2026-12-14</lastmod>
+    </url>
+    <url>
+         <loc>https://darrenzib.github.io/synapse-net2-docs/usage/domain_adaptation/</loc>
+         <lastmod>2026-12-14</lastmod>
+    </url>
+    <url>
+         <loc>https://darrenzib.github.io/synapse-net2-docs/usage/segmentation/</loc>
+         <lastmod>2026-12-14</lastmod>
+    </url>
+    <url>
+         <loc>https://darrenzib.github.io/synapse-net2-docs/usage/supervised_training/</loc>
+         <lastmod>2026-12-14</lastmod>
+    </url>
+</urlset>
