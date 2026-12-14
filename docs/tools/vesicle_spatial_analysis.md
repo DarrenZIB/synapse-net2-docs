@@ -1,90 +1,94 @@
 # Vesicle spatial analysis
 
-Tests whether synaptic vesicles are **clustered**, **randomly placed** or **evenly spaced**, using nearest-neighbour distances (NND) and Ripley's K / L function. Each tomogram is compared with simulated patterns that place the same number of vesicles at random in the same region (complete spatial randomness, CSR).
+Tests whether synaptic vesicles are **clustered**, **randomly placed** or **evenly spaced** within presynaptic compartments, using nearest-neighbour distances (NND) and Ripley's K / L function. Each compartment region is compared with simulated patterns that place the same number of vesicles at random in the same region, with a hard-core distance so random vesicles cannot overlap.
 
-The workflow has three steps:
+The pipeline has three stages:
 
-1. **Prepare** the vesicle centres: merge duplicate detections and compute distance tables.
-2. **Test** each tomogram against random placement.
-3. **Plot** the results per tomogram and pooled over all tomograms.
+1. **Prepare**: clean the vesicle centres and compute distances.
+2. **Test**: run the spatial statistics per compartment region.
+3. **Plot**: figures per region and pooled over all regions.
 
----
+## Input files
 
-## 1. Prepare vesicle centres
+| Input | Required name | Content |
+|---|---|---|
+| Vesicle centres | `<tomogram>_centers.csv` | One row per vesicle: `labelId, centerX, centerY, centerZ, radius` (nm) |
+| Compartment masks | `<tomogram>_compartment_Region_<NN>.mrc` | Binary mask of one presynaptic compartment, on the same voxel grid as the tomogram; one file per region |
 
-```bash
-python synapse_net/tools/prepare_vesicle_centers.py <centers_dir>/*_centers.csv \
-  --out-dir prepared/ \
-  --stats-script synapse_net/tools/vesicle_spatial_stats.py
-```
+`<tomogram>` must be identical in both names (for example `tomo_0005_prediction_mes`). A tomogram can have any number of region masks (`Region_01`, `Region_02`, ...).
 
-The input is one CSV per tomogram with one row per vesicle and centres in nm. Two detections whose centres are closer than `--merge-factor` × the larger radius (one centre lies inside the other vesicle) are merged, keeping the larger vesicle.
+## Requirements
 
-| Argument | Description |
-|---|---|
-| `inputs` | One centre CSV per tomogram |
-| `--out-dir` | Output folder (required) |
-| `--id-col` | Vesicle ID column (default `labelId`) |
-| `--cols` | x, y, z columns, centres in nm (default `centerX,centerY,centerZ`) |
-| `--radius-col` | Radius column in nm (default `radius`); pass `''` if there is none |
-| `--merge-factor` | Merge if centre distance < factor × larger radius (default `1.0`) |
-| `--merge-dist` | Fixed merge distance in nm, used only without a radius column (default `20`) |
-| `--min-vesicles` | Tomograms with fewer vesicles are left out of the run script (default `10`) |
-| `--stats-script` | Path to `vesicle_spatial_stats.py`, used in the run script |
-| `--n-sim` | Number of simulations written into the run script (default `999`) |
-
-**Outputs** in `--out-dir`:
-
-| File | Content |
-|---|---|
-| `<name>_centers_clean.csv` | Cleaned centres (`vesicle_id, x, y, z, radius`), input for step 2 |
-| `<name>_pairwise_distances.csv` | All vesicle pairs: centre distance and surface gap |
-| `<name>_nearest_neighbor.csv` | Nearest neighbour of each vesicle: distance and surface gap |
-| `distance_summary.csv` | One row per tomogram, including a suggested `--min-dist` |
-| `run_spatial_stats.sh` | Ready-made step 2 command for every tomogram |
-
-The suggested hard-core distance `--min-dist` is 0.95 × the smallest nearest-neighbour distance over all included tomograms, so random vesicles cannot overlap more than real ones do.
+Python ≥ 3.9 with `numpy`, `scipy`, `matplotlib` and `mrcfile`.
 
 ---
 
-## 2. Test against random placement
-
-Run all tomograms with the generated script:
+## Stage 1: Prepare vesicle centres and distances
 
 ```bash
-bash prepared/run_spatial_stats.sh
+python <scripts_dir>/prepare_vesicle_centers.py <centers_dir>/*_centers.csv \
+  --out-dir <prepared_dir> \
+  --stats-script <scripts_dir>/vesicle_spatial_stats.py
 ```
 
-or a single tomogram directly:
+Two detections whose centres are closer than `--merge-factor` × the larger radius (one centre lies inside the other vesicle) are merged into one, keeping the larger vesicle.
+
+| Argument | Description |
+|---|---|
+| `inputs` | One centre CSV per tomogram; pass all tomograms in one call |
+| `--out-dir` | Output folder for cleaned centres, distance tables and summary |
+| `--stats-script` | Path to `vesicle_spatial_stats.py` (written into `run_spatial_stats.sh`) |
+| `--id-col`, `--cols`, `--radius-col` | Column names (defaults `labelId`, `centerX,centerY,centerZ`, `radius`) |
+| `--merge-factor` | Merge two detections if their centre distance < factor × the larger radius (default `1.0`) |
+| `--min-vesicles` | Tomograms with fewer vesicles are left out of `run_spatial_stats.sh` (default `10`) |
+
+**Outputs per tomogram:** `<tomogram>_centers_clean.csv`, `<tomogram>_pairwise_distances.csv` and `<tomogram>_nearest_neighbor.csv` (centre-to-centre distance and surface-to-surface gap).
+
+**Over all tomograms:** `distance_summary.csv` (including `suggested_min_dist`, 0.95 × the smallest nearest-neighbour distance over all included tomograms) and `run_spatial_stats.sh` (whole-tomogram analysis without masks).
+
+---
+
+## Stage 2: Spatial statistics per compartment region
+
+Assigns each vesicle to the region mask that contains its centre, then runs Ripley's K / L and the nearest-neighbour G analysis once per region, against hard-core random placement in that region.
+
+First check the vesicle-to-region assignment (fast, no statistics):
 
 ```bash
-python synapse_net/tools/vesicle_spatial_stats.py \
-  --csv prepared/tomo_0008_centers_clean.csv \
-  --mask tomo_0008_presynapse_mask.mrc --voxel-size 1.0012 \
-  --min-dist 40 --n-sim 999 --out-dir prepared/spatial_stats/
+python <scripts_dir>/run_region_spatial_stats.py \
+  --prepared-dir <prepared_dir> \
+  --mask-dir <masks_dir> \
+  --stats-script <scripts_dir>/vesicle_spatial_stats.py \
+  --voxel-size <nm_per_voxel> --r-max 200 --dry-run
+```
+
+Then the full run, with the same command without `--dry-run`:
+
+```bash
+python <scripts_dir>/run_region_spatial_stats.py \
+  --prepared-dir <prepared_dir> \
+  --mask-dir <masks_dir> \
+  --stats-script <scripts_dir>/vesicle_spatial_stats.py \
+  --voxel-size <nm_per_voxel> --r-max 200
 ```
 
 | Argument | Description |
 |---|---|
-| `--csv` | Vesicle centres of one tomogram (required) |
-| `--cols` | x, y, z column names (default `x,y,z`) |
-| `--mask` | Optional binary compartment mask (`.mrc`, `.rec`, `.h5`, `.tif`, `.npy`), axes (z, y, x) |
-| `--mask-key` | Dataset key for `.h5` masks |
-| `--voxel-size` | Size of one mask voxel, in the same unit as the coordinates (default `1.0`) |
-| `--coords-in-voxels` | CSV coordinates are voxel indices; multiply them by `--voxel-size` |
-| `--min-dist` | Hard-core distance, e.g. the vesicle diameter (default `0`) |
-| `--n-sim` | Number of random simulations (default `999`) |
-| `--r-max` | Largest radius for Ripley's L (default: chosen from the region size) |
-| `--n-r` | Number of radii (default `50`) |
-| `--seed` | Random seed (default `0`) |
-| `--out-dir` | Output folder (default: current folder) |
+| `--prepared-dir` | Output folder of stage 1 |
+| `--mask-dir` | Folder with the compartment masks |
+| `--stats-script` | Path to `vesicle_spatial_stats.py` |
+| `--voxel-size` | Mask voxel size in nm (same unit as the centre coordinates) |
+| `--min-dist` | Hard-core distance in nm (default: `suggested_min_dist` from `distance_summary.csv`) |
+| `--r-max` | Largest Ripley radius in nm, identical for all regions |
+| `--n-sim` | Random simulations per region (default `999`) |
+| `--min-vesicles` | Regions with fewer vesicles are skipped (default `10`) |
+| `--out-dir` | Output folder (default `<prepared_dir>/spatial_stats_masked`) |
+| `--dry-run` | Only assign vesicles to regions and report, without running the statistics |
 
-!!! tip "Use a compartment mask"
-    Without `--mask`, the region is the convex hull of the vesicles, which is smaller than the real compartment. A mask gives a more accurate random model, and dense patterns with a large `--min-dist` may not fit into the convex hull at all. If fewer than 90% of the vesicles fall inside the mask, the script warns you; check `--voxel-size`, `--coords-in-voxels` and the column order.
+**Outputs per region:** `<tomogram>_<region>_centers_spatial_summary.csv`, `<tomogram>_<region>_centers_spatial_arrays.npz` and two plots (Ripley's L and nearest-neighbour G). `regions_overview.csv` lists the vesicles per region and whether each region was analysed or skipped.
 
-Because observed and simulated patterns use the same region and estimator, edge effects cancel and no edge correction is needed.
-
-**Outputs** per tomogram: `<name>_spatial_summary.csv` (one row of statistics), `<name>_spatial_arrays.npz` (all curves and envelopes), and the plots `<name>_ripley_L.png` and `<name>_nnd_G.png`.
+!!! tip
+    Using the same `--r-max` for every region makes the curves comparable and is needed for pooling in stage 3. Observed and simulated patterns use the same region, so edge effects cancel and no edge correction is needed.
 
 ### Interpreting the results
 
@@ -96,33 +100,61 @@ Because observed and simulated patterns use the same region and estimator, edge 
 | L(r) − r above the envelope | Clustering at distance r |
 | L(r) − r below the envelope | Dispersion at distance r |
 
-The NND ratio is the observed mean NND divided by the mean NND under random placement, with a two-sided Monte Carlo p-value. Ripley's L uses a global envelope test (maximum absolute deviation over all radii), so one p-value covers all r.
+The NND ratio is the observed mean nearest-neighbour distance divided by the mean under random placement, with a two-sided Monte Carlo p-value. Ripley's L uses a global envelope test (maximum absolute deviation over all radii), so one p-value covers all r.
 
----
+### Running a single file directly
 
-## 3. Plot the results
+`run_region_spatial_stats.py` calls `vesicle_spatial_stats.py` for each region. To analyse one centre file yourself:
 
 ```bash
-python synapse_net/tools/plot_vesicle_distances.py --prepared-dir prepared/
+python <scripts_dir>/vesicle_spatial_stats.py \
+  --csv <prepared_dir>/<tomogram>_centers_clean.csv \
+  --mask <masks_dir>/<tomogram>_compartment_Region_01.mrc \
+  --voxel-size <nm_per_voxel> --min-dist <nm> --n-sim 999 --out-dir <output_dir>
 ```
 
 | Argument | Description |
 |---|---|
-| `--prepared-dir` | Folder written by step 1 (required) |
-| `--stats-dir` | Folder written by step 2 (default `<prepared-dir>/spatial_stats`) |
-| `--out-dir` | Output folder (default `<prepared-dir>/plots`) |
+| `--csv` | Vesicle centres (required) |
+| `--cols` | x, y, z column names (default `x,y,z`) |
+| `--mask` | Optional binary mask (`.mrc`, `.rec`, `.h5`, `.tif`, `.npy`), axes (z, y, x) |
+| `--mask-key` | Dataset key for `.h5` masks |
+| `--voxel-size` | Size of one mask voxel, same unit as the coordinates (default `1.0`) |
+| `--coords-in-voxels` | CSV coordinates are voxel indices; multiply them by `--voxel-size` |
+| `--min-dist` | Hard-core distance (default `0`) |
+| `--n-sim` | Number of random simulations (default `999`) |
+| `--r-max` | Largest radius for Ripley's L (default: chosen from the region size) |
+| `--n-r` | Number of radii (default `50`) |
+| `--seed` | Random seed (default `0`) |
+| `--out-dir` | Output folder (default: current folder) |
 
-Every figure is saved as PNG and PDF:
+Without `--mask`, the convex hull of the vesicles is used as the region, which is smaller than the real compartment. If fewer than 90% of the vesicles fall inside the mask, the script warns you: check `--voxel-size`, `--coords-in-voxels` and the column order.
+
+---
+
+## Stage 3: Figures
+
+```bash
+python <scripts_dir>/plot_vesicle_distances.py \
+  --prepared-dir <prepared_dir> \
+  --stats-dir <prepared_dir>/spatial_stats_masked \
+  --out-dir <prepared_dir>/plots_masked
+```
+
+| Argument | Description |
+|---|---|
+| `--prepared-dir` | Output folder of stage 1 (distance figures) |
+| `--stats-dir` | Output folder of stage 2 (Ripley and G figures) |
+| `--out-dir` | Folder for the figures (PNG and PDF) |
 
 | Figure | Content |
 |---|---|
 | `nnd_center_by_tomogram` | Nearest-neighbour centre-to-centre distance per tomogram |
 | `nnd_surface_by_tomogram` | Nearest-neighbour surface-to-surface gap per tomogram |
 | `nnd_pooled_histograms` | Both distances pooled over all tomograms |
-| `pairwise_center_by_tomogram` | All pairwise centre distances, one panel per tomogram |
-| `ripley_L_by_tomogram` | Ripley's L(r) − r with random envelope, one panel per tomogram |
-| `nnd_G_by_tomogram` | Nearest-neighbour G function with random envelope, per tomogram |
-| `ripley_L_pooled` | One Ripley's L curve over all tomograms |
-| `nnd_G_pooled` | One G curve over all tomograms |
+| `pairwise_center_by_tomogram` | All pairwise centre-to-centre distances per tomogram |
+| `ripley_L_by_tomogram` | Ripley's L(r) − r vs. random envelope, per region |
+| `nnd_G_by_tomogram` | Nearest-neighbour G function vs. random envelope, per region |
+| `ripley_L_pooled`, `nnd_G_pooled` | One curve over all regions (weighted pooling) with a global p-value |
 
-The pooled curves weight each tomogram by its number of vesicles (K by n(n−1), G by n), and their global p-values are saved in `pooled_spatial_summary.csv`. Pooling needs the same `--n-sim` for every tomogram. Surface-gap figures are skipped when there is no radius column.
+`pooled_spatial_summary.csv` contains the global p-values of the two pooled tests. Pooling weights each region by its number of vesicles (K by n(n−1), G by n) and needs the same `--n-sim` for every region.

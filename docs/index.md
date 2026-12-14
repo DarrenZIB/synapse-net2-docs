@@ -19,4 +19,4 @@ An extension of [SynapseNet](https://github.com/computational-cell-analytics/syn
 2. [Segment](usage/segmentation.md) a tomogram with a pretrained or custom model.
 3. [Train](usage/supervised_training.md) or [adapt](usage/domain_adaptation.md) a model to your data.
 4. [Analyse](tools/feature_analysis.md) how well domain adaptation aligned the feature spaces.
-5. [Measure](tools/vesicle_spatial_analysis.md) whether vesicles are clustered, random or evenly spaced.
+5. [Measure](tools/vesicle_spatial_analysis.md) whether vesicles are clustered, random or evenly spaced within each compartment.
