@@ -1,8 +1,8 @@
-site_name: SynapseNet
-site_url: https://darrenzib.github.io/synapse-net-docs/
+site_name: Synapse-net2
+site_url: https://darrenzib.github.io/synapse-net2-docs/
 repo_url: https://github.com/DarrenZIB/synapse-net
 repo_name: DarrenZIB/synapse-net
-edit_uri: https://github.com/DarrenZIB/synapse-net-docs/edit/main/docs/
+edit_uri: https://github.com/DarrenZIB/synapse-net2-docs/edit/main/docs/
 
 theme:
   name: material

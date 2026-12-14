@@ -1,4 +1,4 @@
-# SynapseNet
+# Synapse-net2
 
 ![Domain adaptation feature analysis](images/title.png)
 
