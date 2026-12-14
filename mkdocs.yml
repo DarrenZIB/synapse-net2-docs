@@ -1,0 +1,44 @@
+site_name: SynapseNet Domain Adaptation
+site_url: https://darrenzib.github.io/synapse-net-docs/
+repo_url: https://github.com/DarrenZIB/synapse-net
+repo_name: DarrenZIB/synapse-net
+edit_uri: https://github.com/DarrenZIB/synapse-net-docs/edit/main/docs/
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - toc.follow
+    - search.highlight
+    - content.code.copy
+    - content.action.edit
+  palette:
+    - scheme: default
+      primary: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+markdown_extensions:
+  - admonition
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.highlight
+  - pymdownx.superfences
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Usage:
+      - Segmentation: usage/segmentation.md
+      - Supervised training: usage/supervised_training.md
+      - Domain adaptation: usage/domain_adaptation.md
+      - Feature analysis: usage/feature_analysis.md
